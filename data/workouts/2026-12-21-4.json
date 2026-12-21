@@ -1,0 +1,116 @@
+{
+  "id": "2026-12-21-4",
+  "date": "2026-12-21",
+  "createdAt": "2026-12-21T11:08:09.472Z",
+  "bodyFocus": "full",
+  "source": "ai",
+  "title": "Всё тело: присед, жим, тяга",
+  "focus": "Ноги, толкающее и тянущее движение для верха, кор и координация. Акцент на технику и подбор рабочих весов.",
+  "coachNote": "Прошлые тренировки не отмечены, поэтому нагрузку не повышаем. Сегодня подбираешь рабочие веса, чтобы последние 2–3 повтора давались с усилием, но технично. Если ты уже тренировался сегодня, делай по 2 подхода в каждом упражнении. Спи 8–9 часов и ешь белок в каждый приём пищи: мясо, рыбу, яйца, творог.",
+  "warmup": [
+    {
+      "exerciseId": "rower",
+      "amount": "4 мин",
+      "note": "Спокойный темп, ровное дыхание"
+    },
+    {
+      "exerciseId": "arm_circles",
+      "amount": "10 раз вперёд и назад",
+      "note": ""
+    },
+    {
+      "exerciseId": "hip_circles",
+      "amount": "10 раз в каждую сторону",
+      "note": ""
+    },
+    {
+      "exerciseId": "inchworm",
+      "amount": "6 раз",
+      "note": "Спина прямая, без рывков"
+    },
+    {
+      "exerciseId": "bodyweight_squat",
+      "amount": "12 раз",
+      "note": "Колени смотрят туда же, куда носки"
+    }
+  ],
+  "exercises": [
+    {
+      "exerciseId": "lateral_bound",
+      "sets": 3,
+      "reps": "5 на каждую ногу",
+      "weightKg": null,
+      "restSec": 60,
+      "note": "Прыгай невысоко, мягко приземляйся и задерживайся на 1 с"
+    },
+    {
+      "exerciseId": "goblet_squat",
+      "sets": 3,
+      "reps": "8–10",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Начни с лёгкой гантели 8–10 кг, присед на полную глубину с прямой спиной"
+    },
+    {
+      "exerciseId": "db_bench_press",
+      "sets": 3,
+      "reps": "8–10",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Начни с гантелей 6–8 кг, опускай их медленно до уровня груди"
+    },
+    {
+      "exerciseId": "one_arm_db_row",
+      "sets": 3,
+      "reps": "10 на каждую руку",
+      "weightKg": null,
+      "restSec": 60,
+      "note": "Начни с гантели 8–10 кг, тяни локоть к поясу, корпус не скручивай"
+    },
+    {
+      "exerciseId": "db_romanian_deadlift",
+      "sets": 3,
+      "reps": "10",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Лёгкие гантели, таз уводи назад, спина прямая, гантели скользят вдоль ног"
+    },
+    {
+      "exerciseId": "dead_bug",
+      "sets": 3,
+      "reps": "8 на каждую сторону",
+      "weightKg": null,
+      "restSec": 45,
+      "note": "Поясница прижата к полу, двигайся медленно"
+    }
+  ],
+  "cooldown": [
+    {
+      "exerciseId": "quad_stretch",
+      "amount": "30 с на сторону",
+      "note": ""
+    },
+    {
+      "exerciseId": "hamstring_stretch",
+      "amount": "40 с",
+      "note": "Тянись грудью к коленям, не округляя спину"
+    },
+    {
+      "exerciseId": "glute_stretch",
+      "amount": "30 с на сторону",
+      "note": ""
+    },
+    {
+      "exerciseId": "chest_stretch",
+      "amount": "30 с",
+      "note": ""
+    },
+    {
+      "exerciseId": "upper_back_stretch",
+      "amount": "30 с",
+      "note": ""
+    }
+  ],
+  "model": "claude-opus-5-5",
+  "log": null
+}

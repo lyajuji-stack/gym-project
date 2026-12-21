@@ -1,0 +1,106 @@
+{
+  "id": "2026-12-21-3",
+  "date": "2026-12-21",
+  "createdAt": "2026-12-21T10:58:14.957Z",
+  "bodyFocus": "upper",
+  "source": "rules",
+  "variant": "upper",
+  "title": "Верх тела",
+  "focus": "Грудь, спина, плечи, руки",
+  "coachNote": "Главное сегодня — чистая техника. Последние 2–3 повтора в подходе должны даваться с усилием, но без отказа.",
+  "warmup": [
+    {
+      "exerciseId": "bike",
+      "amount": "5 мин",
+      "note": "Спокойный темп"
+    },
+    {
+      "exerciseId": "bodyweight_squat",
+      "amount": "10 раз",
+      "note": ""
+    },
+    {
+      "exerciseId": "glute_bridge",
+      "amount": "10 раз",
+      "note": ""
+    },
+    {
+      "exerciseId": "arm_circles",
+      "amount": "10 раз",
+      "note": ""
+    }
+  ],
+  "exercises": [
+    {
+      "exerciseId": "turkish_getup",
+      "sets": 3,
+      "reps": "6–8 на сторону",
+      "weightKg": null,
+      "restSec": 60,
+      "note": "Медленно и точно: координация важнее скорости"
+    },
+    {
+      "exerciseId": "db_bench_press",
+      "sets": 4,
+      "reps": "8–12",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Подберите вес, с которым последние 2 повтора даются с трудом, но с чистой техникой"
+    },
+    {
+      "exerciseId": "lat_pulldown",
+      "sets": 4,
+      "reps": "8–12",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Подберите вес, с которым последние 2 повтора даются с трудом, но с чистой техникой"
+    },
+    {
+      "exerciseId": "db_shoulder_press",
+      "sets": 3,
+      "reps": "8–12",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Подберите вес, с которым последние 2 повтора даются с трудом, но с чистой техникой"
+    },
+    {
+      "exerciseId": "seated_cable_row",
+      "sets": 3,
+      "reps": "8–12",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Подберите вес, с которым последние 2 повтора даются с трудом, но с чистой техникой"
+    },
+    {
+      "exerciseId": "lateral_raise",
+      "sets": 3,
+      "reps": "8–12",
+      "weightKg": null,
+      "restSec": 90,
+      "note": "Подберите вес, с которым последние 2 повтора даются с трудом, но с чистой техникой"
+    }
+  ],
+  "cooldown": [
+    {
+      "exerciseId": "childs_pose",
+      "amount": "30–40 с",
+      "note": ""
+    },
+    {
+      "exerciseId": "hamstring_stretch",
+      "amount": "30–40 с",
+      "note": ""
+    },
+    {
+      "exerciseId": "hip_flexor_stretch",
+      "amount": "30–40 с",
+      "note": ""
+    },
+    {
+      "exerciseId": "glute_stretch",
+      "amount": "30–40 с",
+      "note": ""
+    }
+  ],
+  "log": null
+}

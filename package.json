@@ -1,0 +1,16 @@
+{
+  "name": "gym-project",
+  "private": true,
+  "type": "module",
+  "description": "Генератор тренировок для GitHub Actions",
+  "scripts": {
+    "generate": "node scripts/generate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "zod": "^4.6.7"
+  }
+}

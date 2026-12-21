@@ -1,0 +1,17 @@
+{
+  "sex": "male",
+  "age": 16,
+  "bodyWeightKg": 60,
+  "build": "худощавое",
+  "goal": "muscle",
+  "alsoImportant": ["health", "coordination"],
+  "level": "beginner",
+  "durationMin": 60,
+  "equipment": ["barbell", "dumbbell", "machine", "cable", "pullupbar", "cardio"],
+  "injuries": [],
+  "limitations": "",
+  "currentWeights": "",
+  "weekWishes": "",
+  "weekWishesUpdatedAt": null,
+  "updatedAt": null
+}

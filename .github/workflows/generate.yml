@@ -1,0 +1,57 @@
+name: Новая тренировка
+
+on:
+  schedule:
+    # GitHub считает время в UTC. 07:00 в Киеве — это 05:00 UTC зимой и 04:00 UTC летом,
+    # поэтому запускаемся в оба часа, а скрипт сам проверяет киевское время.
+    - cron: '0 4 * * 1,4'
+    - cron: '0 5 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Создать тренировку прямо сейчас, независимо от дня'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-workout
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Составить тренировку
+        run: node scripts/generate.mjs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+
+      - name: Сохранить в репозиторий
+        run: |
+          if [ -z "$(git status --porcelain data)" ]; then
+            echo "Новой тренировки нет — сохранять нечего."
+            exit 0
+          fi
+          git config user.name "gym-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Новая тренировка"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1

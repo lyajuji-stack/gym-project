@@ -88,11 +88,12 @@ export async function updateJson(path, change, message) {
   }
 }
 
-export async function runGenerator() {
+// focus: 'upper' | 'lower' | 'full'
+export async function runGenerator(focus) {
   if (!token()) throw new Error('Сначала добавьте ключ доступа в «Настройках».');
   await api(`/repos/${repo()}/actions/workflows/generate.yml/dispatches`, {
     method: 'POST',
-    body: JSON.stringify({ ref: 'main', inputs: { force: true } }),
+    body: JSON.stringify({ ref: 'main', inputs: { focus } }),
   });
 }
 

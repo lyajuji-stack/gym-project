@@ -165,3 +165,23 @@ nav a.on { color: var(--accent); font-weight: 600; }
   z-index: 30; max-width: 90vw; box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
 }
 .toast.bad { background: var(--bad); }
+
+/* экран выбора */
+.choice {
+  display: flex; align-items: center; gap: 16px; width: 100%;
+  background: var(--card); border: 2px solid transparent; border-radius: var(--radius);
+  padding: 18px 16px; margin: 10px 0; font: inherit; text-align: left; color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06); cursor: pointer;
+}
+.choice:active { border-color: var(--accent); background: var(--accent-soft); }
+.choice:disabled { opacity: .5; }
+.choice b { display: block; font-size: 1.2rem; }
+.choice-icon { font-size: 2.2rem; width: 48px; text-align: center; }
+.continue { border-left: 4px solid var(--accent); }
+.waiting { padding: 28px 16px; }
+.spinner {
+  width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 50%;
+  border: 4px solid var(--accent-soft); border-top-color: var(--accent);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

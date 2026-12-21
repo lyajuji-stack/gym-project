@@ -1,6 +1,6 @@
 // Создаёт новую тренировку в data/workouts/<дата>.json.
-// Запускается GitHub Actions по понедельникам и четвергам в 07:00 по Киеву
-// (или вручную кнопкой «Создать тренировку сейчас»).
+// Запускается из приложения через GitHub Actions после выбора: верх тела, низ тела или всё тело
+// (переменная окружения FOCUS = upper | lower | full).
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,7 +12,13 @@ import { allowedExercises, rulesWorkout } from './rules.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const DATA = path.join(ROOT, 'data');
 const WORKOUTS = path.join(DATA, 'workouts');
-const FORCE = process.env.FORCE === 'true';
+const FOCUS = ['upper', 'lower', 'full'].includes(process.env.FOCUS) ? process.env.FOCUS : 'full';
+export const FOCUS_TEXT = {
+  upper: 'ВЕРХ ТЕЛА: грудь, спина, плечи, руки (можно 1 упражнение на пресс/кор)',
+  lower: 'НИЗ ТЕЛА: квадрицепсы, задняя поверхность бедра, ягодицы, икры (можно 1 упражнение на пресс/кор)',
+  full: 'ВСЁ ТЕЛО: ноги, толкающее и тянущее движение для верха, кор',
+};
+const FOCUS_SHORT = { upper: 'верх тела', lower: 'низ тела', full: 'всё тело' };
 const MODEL = 'claude-opus-5-5';
 const HISTORY_FOR_AI = 8;
 
@@ -66,7 +72,7 @@ function profileText(p, today) {
 function historyText(history, byId) {
   if (!history.length) return 'Прошлых тренировок нет — это первая.';
   return history.map((w) => {
-    const head = `### ${w.date} — ${w.title}${w.log ? `; общая тяжесть ${w.log.rpe ?? '?'}/10` : '; НЕ ОТМЕЧЕНА (возможно, пропущена)'}`;
+    const head = `### ${w.date}${w.bodyFocus ? ` [${FOCUS_SHORT[w.bodyFocus]}]` : ''} — ${w.title}${w.log ? `; общая тяжесть ${w.log.rpe ?? '?'}/10` : '; НЕ ОТМЕЧЕНА (возможно, пропущена)'}`;
     const comment = w.log?.comment ? `Комментарий: ${w.log.comment}` : '';
     const lines = (w.exercises || []).map((ex) => {
       const name = byId[ex.exerciseId]?.name || ex.exerciseId;
@@ -85,17 +91,17 @@ function catalogText(list) {
 }
 
 const SYSTEM = `Ты — опытный и бережный тренер в тренажёрном зале. Ты составляешь одну тренировку на сегодня для подопечного, данные которого (пол, возраст, вес) указаны в анкете. Часто это подросток: тогда соблюдай правила для юных спортсменов.
-Тренировки два раза в неделю: понедельник и четверг, всё тело за тренировку, между ними 3–4 дня отдыха. Чередуй акценты (например, присед + горизонтальный жим/тяга в один день, тяга от пола/наклон + вертикальный жим/тяга в другой), чтобы за неделю проработать всё тело.
+Перед тренировкой подопечный сам выбирает, что тренировать: верх тела, низ тела или всё тело. Строго следуй этому выбору. Смотри на даты прошлых тренировок: если те же мышцы нагружались меньше 48 часов назад, сделай тренировку легче (меньше подходов, без повышения веса) и коротко предупреди об этом в coachNote. Не повторяй один в один прошлую тренировку на ту же часть тела: меняй 1–2 упражнения, оставляя основные для прогрессии весов.
 
 Безопасность (особенно для подростков до 18 лет):
 - Главное — техника. Никаких максимальных весов, повторений «на 1 раз» и подходов до полного отказа: оставляй 2–3 повтора в запасе (тяжесть подхода около 7 из 10).
-- Основной диапазон 8–12 повторов (для базовых упражнений 6–10), 2–4 подхода, отдых 60–120 с.
+- Основной диапазон 8–12 повторов (для базовых упражнений 6–10), отдых 60–120 с.
 - Сложные упражнения со штангой (присед, становая, жим) — только если уровень не «новичок» или если в истории уже уверенно сделаны лёгкие варианты; новичку начинай с гантелей, тренажёров, веса тела и лёгкой штанги.
 - Учитывай травмы и ограничения из анкеты в первую очередь: при сомнении выбирай более щадящий вариант.
 
 Цели «набор мышечной массы», «здоровье», «координация» (смотри анкету):
-- Основа — многосуставные упражнения на всё тело и постепенная прогрессия. 5–7 упражнений в основной части.
-- Добавляй 1–2 упражнения на координацию, баланс и взрывную силу (упражнения на одной ноге, выпады ходьбой, прыжки малой амплитуды, броски медбола, турецкий подъём, скалолаз) — в начале основной части, пока нет усталости, по 2–3 подхода по 5–8 повторов.
+- В основной части СТРОГО 5–6 упражнений, в каждом 3–4 подхода (sets = 3 или 4). Сначала многосуставные (базовые) упражнения, потом изолирующие. Постепенная прогрессия.
+- Одно из 5–6 упражнений — на координацию, баланс или взрывную силу, подходящее к выбранной части тела (для ног и всего тела: выпады ходьбой, зашагивания, упражнения на одной ноге, прыжки малой амплитуды; для верха: броски медбола, турецкий подъём, скалолаз, паллоф-пресс). Ставь его первым, пока нет усталости, 3 подхода по 5–8 повторов.
 - Для худощавого подростка, который хочет набрать массу, кардио оставляй только в разминке.
 - В coachNote можно коротко напомнить о сне, еде с достаточным количеством белка и регулярности — без медицинских советов.
 
@@ -149,10 +155,11 @@ async function aiWorkout({ profile, catalog, history, date }) {
       role: 'user',
       content: [
         `Сегодня: ${date}.`,
+        `## Выбор на сегодня\n${FOCUS_TEXT[FOCUS]}`,
         '## Анкета', profileText(profile, date),
         `## Прошлые тренировки (последние ${HISTORY_FOR_AI}, от старых к новым)`, historyText(history.slice(-HISTORY_FOR_AI), byId),
         '## Каталог упражнений (id | название | мышцы | шаг веса)', catalogText(pool),
-        'Составь тренировку на сегодня.',
+        `Составь тренировку на сегодня: ${FOCUS_SHORT[FOCUS]}.`,
       ].join('\n\n'),
     }],
   });
@@ -169,9 +176,10 @@ function clean(workout, catalog) {
   return {
     ...workout,
     warmup: keep(workout.warmup),
-    exercises: keep(workout.exercises).map((x) => ({
+    // 5–6 упражнений по 3–4 подхода — так задано в требованиях.
+    exercises: keep(workout.exercises).slice(0, 6).map((x) => ({
       ...x,
-      sets: Math.min(Math.max(Number(x.sets) || 3, 1), 8),
+      sets: Math.min(Math.max(Number(x.sets) || 3, 3), 4),
       restSec: Math.min(Math.max(Number(x.restSec) || 90, 15), 300),
       weightKg: x.weightKg == null || Number.isNaN(Number(x.weightKg)) ? null : Number(x.weightKg),
     })),
@@ -180,22 +188,14 @@ function clean(workout, catalog) {
 }
 
 async function main() {
-  const now = kyivNow();
-  const today = now.date;
-  if (!FORCE) {
-    if (!['Mon', 'Thu'].includes(now.weekday)) return console.log(`Сегодня ${now.weekday} по Киеву — не день тренировки.`);
-    if (now.hour < 7) return console.log(`В Киеве ${now.hour}:xx — ещё рано, ждём 07:00.`);
-  }
-
+  const today = kyivNow().date;
   const history = await loadHistory();
-  if (!FORCE && history.some((w) => w.date === today)) return console.log('Тренировка на сегодня уже есть.');
-
   let id = today;
   for (let n = 2; history.some((w) => w.id === id); n++) id = `${today}-${n}`;
 
   const profile = await readJson(path.join(DATA, 'profile.json'), {});
   const catalog = await readJson(path.join(ROOT, 'exercises.json'), []);
-  const args = { profile, catalog, history, date: today };
+  const args = { profile, catalog, history, date: today, focus: FOCUS };
 
   let workout;
   let source = 'ai';
@@ -219,6 +219,7 @@ async function main() {
     id,
     date: today,
     createdAt: new Date().toISOString(),
+    bodyFocus: FOCUS,
     source,
     ...clean(workout, catalog),
     log: null,

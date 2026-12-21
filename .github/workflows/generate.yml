@@ -1,17 +1,14 @@
 name: Новая тренировка
 
 on:
-  schedule:
-    # GitHub считает время в UTC. 07:00 в Киеве — это 05:00 UTC зимой и 04:00 UTC летом,
-    # поэтому запускаемся в оба часа, а скрипт сам проверяет киевское время.
-    - cron: '0 4 * * 1,4'
-    - cron: '0 5 * * 1,4'
+  # Запускается из приложения, когда выбрана часть тела.
   workflow_dispatch:
     inputs:
-      force:
-        description: 'Создать тренировку прямо сейчас, независимо от дня'
-        type: boolean
-        default: true
+      focus:
+        description: 'Что тренируем'
+        type: choice
+        options: [full, upper, lower]
+        default: full
 
 permissions:
   contents: write
@@ -38,7 +35,7 @@ jobs:
         run: node scripts/generate.mjs
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+          FOCUS: ${{ inputs.focus }}
 
       - name: Сохранить в репозиторий
         run: |

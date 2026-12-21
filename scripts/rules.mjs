@@ -36,6 +36,8 @@ export function lastResults(history) {
 }
 
 const ORDER = {
+  upper: [['bench', 'chestpress', 'pushup'], ['vpull', 'invrow'], ['vpush'], ['hrow', 'row1', 'bentrow'], ['raise', 'facepull', 'rearfly', 'fly'], ['curl'], ['triceps']],
+  lower: [['squat', 'legpress'], ['hinge'], ['lunge'], ['bridge'], ['legcurl', 'legext', 'abduct', 'kickback'], ['calf'], ['plank', 'deadbug']],
   A: [['squat', 'legpress'], ['bench', 'chestpress', 'pushup'], ['hrow', 'row1'], ['bridge', 'hinge'], ['raise', 'facepull', 'pullapart'], ['plank', 'deadbug']],
   B: [['hinge', 'swing'], ['vpull'], ['lunge'], ['vpush'], ['legcurl', 'abduct', 'kickback'], ['pallof', 'sideplank', 'hugknees']],
 };
@@ -53,29 +55,42 @@ function round(w, step) {
   return Math.round(w / step) * step;
 }
 
-export function rulesWorkout({ profile, catalog, history, date }) {
+const COORD = {
+  upper: ['medball_chest_pass', 'turkish_getup', 'mountain_climbers', 'pallof_press'],
+  lower: ['step_up_knee', 'walking_lunge', 'lateral_bound', 'single_leg_deadlift'],
+  A: ['step_up_knee', 'lateral_bound', 'medball_chest_pass', 'mountain_climbers'],
+  B: ['walking_lunge', 'single_leg_deadlift', 'medball_slam', 'mountain_climbers'],
+};
+
+const TITLES = {
+  upper: ['Верх тела', 'Грудь, спина, плечи, руки'],
+  lower: ['Низ тела', 'Ноги, ягодицы, кор'],
+  A: ['Всё тело: присед и жим', 'Ноги (квадрицепсы), грудь, спина'],
+  B: ['Всё тело: тяга и выпады', 'Задняя поверхность бедра, ягодицы, спина, плечи'],
+};
+
+export function rulesWorkout({ profile, catalog, history, date, focus = 'full' }) {
   const pool = allowedExercises(catalog, profile);
   const last = lastResults(history);
   const prev = [...history].reverse().find((w) => w.variant);
-  const variant = prev?.variant === 'A' ? 'B' : 'A';
+  const variant = focus === 'upper' || focus === 'lower' ? focus : prev?.variant === 'A' ? 'B' : 'A';
   const scheme = SCHEME[profile.goal] || SCHEME.tone;
   const beginner = profile.level === 'beginner';
   const minutes = Number(profile.durationMin) || 60;
-  const slots = minutes <= 35 ? 4 : minutes <= 50 ? 5 : 6;
+  const total = minutes <= 50 ? 5 : 6; // 5–6 упражнений в основной части
   const used = new Set();
 
   const exercises = [];
   if ((profile.alsoImportant || []).includes('coordination')) {
-    const coord = (variant === 'A'
-      ? ['step_up_knee', 'lateral_bound', 'medball_chest_pass', 'mountain_climbers']
-      : ['walking_lunge', 'single_leg_deadlift', 'medball_slam', 'mountain_climbers'])
-      .map((id) => pool.find((x) => x.id === id)).find(Boolean);
+    const coord = COORD[variant].map((id) => pool.find((x) => x.id === id)).find(Boolean);
     if (coord) {
       used.add(coord.id);
-      exercises.push({ exerciseId: coord.id, sets: 2, reps: '6–8 на сторону', weightKg: null, restSec: 60, note: 'Медленно и точно: координация важнее скорости' });
+      exercises.push({ exerciseId: coord.id, sets: 3, reps: '6–8 на сторону', weightKg: null, restSec: 60, note: 'Медленно и точно: координация важнее скорости' });
     }
   }
-  for (const pats of ORDER[variant].slice(0, slots)) {
+  let strengthCount = 0;
+  for (const pats of ORDER[variant]) {
+    if (exercises.length >= total) break;
     const options = pool
       .filter((x) => x.kind.includes('main') && pats.includes(x.pat) && !used.has(x.id))
       // Новичку сначала гантели, тренажёры и вес тела, штанга — позже.
@@ -99,7 +114,8 @@ export function rulesWorkout({ profile, catalog, history, date }) {
     const isHold = ['plank', 'sideplank'].includes(pick.pat);
     exercises.push({
       exerciseId: pick.id,
-      sets: beginner ? Math.min(scheme.sets, 3) : scheme.sets,
+      // 3–4 подхода: базовые (первые) упражнения по 4, остальные по 3.
+      sets: strengthCount++ < 2 ? 4 : 3,
       reps: isHold ? '30–40 с' : scheme.reps,
       weightKg,
       restSec: scheme.rest,
@@ -127,8 +143,8 @@ export function rulesWorkout({ profile, catalog, history, date }) {
 
   return {
     variant,
-    title: variant === 'A' ? 'Всё тело: присед и жим' : 'Всё тело: тяга и выпады',
-    focus: variant === 'A' ? 'Ноги (квадрицепсы), грудь, спина' : 'Задняя поверхность бедра, ягодицы, спина, плечи',
+    title: TITLES[variant][0],
+    focus: TITLES[variant][1],
     coachNote: 'Главное сегодня — чистая техника. Последние 2–3 повтора в подходе должны даваться с усилием, но без отказа.',
     warmup,
     exercises,

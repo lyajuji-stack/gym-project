@@ -68,20 +68,97 @@ function emptyLog(w) {
 
 const draftKey = (id) => `gym.draft.${id}`;
 
+// ---------- выбор: верх / низ / всё тело ----------
+const FOCUS = {
+  upper: { icon: '💪', name: 'Верх тела', hint: 'грудь, спина, плечи, руки' },
+  lower: { icon: '🦵', name: 'Низ тела', hint: 'ноги, ягодицы, пресс' },
+  full: { icon: '🏋️', name: 'Всё тело', hint: 'понемногу на все мышцы' },
+};
+const PENDING = 'gym.pending';
+const todayStr = () => new Date().toLocaleDateString('en-CA'); // ГГГГ-ММ-ДД
+let viewSeq = 0; // меняется при каждом переходе, чтобы остановить ожидание на старом экране
+
 async function renderToday() {
+  const pending = JSON.parse(localStorage.getItem(PENDING) || 'null');
+  if (pending && Date.now() - pending.since < 10 * 60 * 1000) return renderWaiting(pending);
+  localStorage.removeItem(PENDING);
   loading();
+  let unfinished = null;
   try {
     const ids = await workoutIds();
-    if (!ids.length) {
-      app.innerHTML = `<div class="card"><h2>Тренировок пока нет</h2>
-        <p>Новая тренировка появится в понедельник или четверг в 07:00 по Киеву.</p>
-        <p>Сначала заполните <a href="#/profile">анкету</a>, а потом можно создать первую тренировку сразу.</p>
-        <button class="btn" id="gen">Создать тренировку сейчас</button></div>`;
-      document.getElementById('gen').onclick = generateNow;
-      return;
+    if (ids[0]?.startsWith(todayStr())) {
+      const w = (await gh.getJson(`data/workouts/${ids[0]}.json`))?.data;
+      if (w && !w.log) unfinished = w;
     }
-    await renderWorkout(ids[0], true);
-  } catch (e) { errorView(e); }
+  } catch (e) { return errorView(e); }
+
+  app.innerHTML = `
+    <h1>Что тренируем сегодня?</h1>
+    ${unfinished ? `<a class="card link continue" href="#/w/${unfinished.id}">
+      <div class="muted">Начатая сегодня тренировка</div><b>Продолжить: ${esc(unfinished.title)}</b></a>
+      <p class="muted">или выбери новую:</p>` : ''}
+    ${Object.entries(FOCUS).map(([k, f]) => `<button class="choice" data-focus="${k}">
+      <span class="choice-icon">${f.icon}</span><span><b>${f.name}</b><span class="muted">${f.hint}</span></span></button>`).join('')}
+    <p class="muted center small">5–6 упражнений по 3–4 подхода, с разминкой и заминкой. Составляется за 1–3 минуты.</p>`;
+  app.onclick = (e) => {
+    const b = e.target.closest('[data-focus]');
+    if (b) choose(b.dataset.focus);
+  };
+}
+
+async function choose(focus) {
+  if (!gh.token()) {
+    toast('Сначала вставьте ключ доступа в «Настройках»', true);
+    location.hash = '#/settings';
+    return;
+  }
+  app.querySelectorAll('.choice').forEach((b) => { b.disabled = true; });
+  try {
+    const known = await workoutIds();
+    await gh.runGenerator(focus);
+    const pending = { focus, since: Date.now(), known };
+    localStorage.setItem(PENDING, JSON.stringify(pending));
+    renderWaiting(pending);
+  } catch (e) {
+    toast(e.message, true);
+    app.querySelectorAll('.choice').forEach((b) => { b.disabled = false; });
+  }
+}
+
+function renderWaiting(pending) {
+  const seq = viewSeq;
+  const f = FOCUS[pending.focus] || FOCUS.full;
+  app.innerHTML = `<div class="card center waiting">
+      <div class="spinner"></div>
+      <h2>Составляю тренировку: ${f.name.toLowerCase()}</h2>
+      <p class="muted" id="wait-text">Обычно это занимает 1–3 минуты. Можно закрыть приложение — тренировка сохранится.</p>
+      <button class="btn ghost" id="cancel">Отменить ожидание</button>
+    </div>`;
+  document.getElementById('cancel').onclick = () => { localStorage.removeItem(PENDING); renderToday(); };
+  const text = document.getElementById('wait-text');
+  const tick = async () => {
+    if (seq !== viewSeq) return; // ушли с этого экрана
+    try {
+      const ids = await workoutIds();
+      const fresh = ids.find((id) => !pending.known.includes(id));
+      if (fresh) {
+        localStorage.removeItem(PENDING);
+        location.hash = `#/w/${fresh}`;
+        return;
+      }
+      const run = await gh.lastRun().catch(() => null);
+      if (run && run.status === 'completed' && run.conclusion !== 'success' && Date.parse(run.created_at) >= pending.since - 60000) {
+        localStorage.removeItem(PENDING);
+        text.innerHTML = `Не получилось составить тренировку. <a href="${run.html_url}" target="_blank" rel="noopener">Подробности на GitHub</a>`;
+        return;
+      }
+      if (Date.now() - pending.since > 6 * 60 * 1000) {
+        text.innerHTML = `Что-то долго. GitHub иногда задерживает запуск — подождите ещё немного или посмотрите <a href="https://github.com/${esc(gh.repo())}/actions" target="_blank" rel="noopener">журнал запусков</a>.`;
+      }
+    } catch { /* временная ошибка сети — попробуем ещё раз */ }
+    setTimeout(tick, 8000);
+  };
+  setTimeout(tick, 15000);
 }
 
 async function renderWorkout(id, isLatest = false) {
@@ -146,6 +223,7 @@ async function renderWorkout(id, isLatest = false) {
       ${w.focus ? `<div class="focus">${esc(w.focus)}</div>` : ''}
       ${w.coachNote ? `<p class="coach">${esc(w.coachNote)}</p>` : ''}
       ${w.log ? `<div class="badge ok">Отмечено ✓</div>` : ''}
+      ${w.bodyFocus ? `<div class="badge">${FOCUS[w.bodyFocus]?.icon || ''} ${FOCUS[w.bodyFocus]?.name || ''}</div>` : ''}
       ${w.source === 'rules' ? '<div class="badge">Составлено без ИИ</div>' : ''}
     </header>
     ${list(w.warmup, 'Разминка', 'warmupDone')}
@@ -385,13 +463,6 @@ async function renderProfile() {
 }
 
 // ---------- настройки ----------
-async function generateNow() {
-  try {
-    await gh.runGenerator();
-    toast('Запустил! Тренировка появится через 1–3 минуты — потом обновите страницу.');
-  } catch (e) { toast(e.message, true); }
-}
-
 function renderSettings() {
   const has = !!gh.token();
   app.innerHTML = `
@@ -404,9 +475,8 @@ function renderSettings() {
       <p id="status" class="muted">Репозиторий: ${esc(gh.repo())}</p>
     </section>
     <section class="card">
-      <h2>Новая тренировка</h2>
-      <p class="muted">Создаётся сама по понедельникам и четвергам в 07:00 по Киеву. Можно создать и сейчас.</p>
-      <button class="btn" id="gen">Создать тренировку сейчас</button>
+      <h2>Составление тренировок</h2>
+      <p class="muted">Новая тренировка составляется, когда на вкладке «Тренировка» выбрана часть тела.</p>
       <p id="run" class="muted"></p>
       <p><a href="https://github.com/${esc(gh.repo())}/actions" target="_blank" rel="noopener">Журнал запусков на GitHub</a></p>
     </section>
@@ -429,7 +499,6 @@ function renderSettings() {
       status.textContent = r.canPush ? `✓ Всё в порядке: доступ к ${r.name} на запись есть.` : `Репозиторий ${r.name} виден, но записи нет — проверьте права ключа (Contents: Read and write).`;
     } catch (e) { status.textContent = e.message; }
   };
-  document.getElementById('gen').onclick = generateNow;
   gh.lastRun().then((r) => {
     if (!r) return;
     const st = r.status !== 'completed' ? 'идёт сейчас' : r.conclusion === 'success' ? 'успешно' : 'с ошибкой';
@@ -440,8 +509,10 @@ function renderSettings() {
 // ---------- навигация ----------
 async function route() {
   const h = location.hash || '#/';
-  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === (h.startsWith('#/w/') ? '#/history' : h)));
+  const tab = h.startsWith('#/w/') ? (h.slice(4).startsWith(todayStr()) ? '#/' : '#/history') : h;
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === tab));
   app.onclick = app.oninput = app.onchange = null;
+  viewSeq++;
   window.scrollTo(0, 0);
   if (h.startsWith('#/w/')) return renderWorkout(decodeURIComponent(h.slice(4)));
   if (h === '#/history') return renderHistory();
@@ -454,6 +525,8 @@ async function start() {
   catalog = await (await fetch('exercises.json', { cache: 'no-cache' })).json();
   byId = Object.fromEntries(catalog.map((x) => [x.id, x]));
   window.addEventListener('hashchange', route);
+  // При каждом открытии приложение начинает с вопроса «что тренируем».
+  if (location.hash.startsWith('#/w/')) history.replaceState(null, '', '#/');
   if (!gh.token() && !location.hash) location.hash = '#/settings';
   route();
 }

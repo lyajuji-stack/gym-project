@@ -41,7 +41,8 @@ async function loadHistory() {
   const files = (await fs.readdir(WORKOUTS)).filter((f) => f.endsWith('.json')).sort();
   const list = [];
   for (const f of files) list.push(await readJson(path.join(WORKOUTS, f), null));
-  return list.filter(Boolean).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const key = (id) => { const [y, m, d, n] = id.split('-'); return `${y}-${m}-${d}-${String(n || 1).padStart(4, '0')}`; };
+  return list.filter(Boolean).sort((a, b) => (key(a.id) < key(b.id) ? -1 : 1));
 }
 
 const GOALS = { strength: 'сила', muscle: 'мышечная масса', fatloss: 'снижение веса (жира)', tone: 'тонус и здоровье', endurance: 'выносливость' };

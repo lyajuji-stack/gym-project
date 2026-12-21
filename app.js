@@ -33,9 +33,12 @@ function errorView(e) {
     <p><a class="btn" href="#/settings">Открыть настройки</a></p></div>`;
 }
 
+// «2026-12-21-10» должно идти после «2026-12-21-9».
+const idKey = (id) => { const [y, m, d, n] = id.split('-'); return `${y}-${m}-${d}-${String(n || 1).padStart(4, '0')}`; };
+
 async function workoutIds() {
   const names = await gh.listDir('data/workouts');
-  return names.filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5)).sort().reverse();
+  return names.filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5)).sort((a, b) => (idKey(a) < idKey(b) ? 1 : -1));
 }
 
 // ---------- картинка упражнения ----------
